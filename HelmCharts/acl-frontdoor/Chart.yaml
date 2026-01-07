@@ -1,0 +1,6 @@
+apiVersion: v2
+name: acl-frontdoor
+description: Helm chart to deploy the ACL Frontdoor (Flask) and Redis on confidential container capable nodes/ACI-connected clusters.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

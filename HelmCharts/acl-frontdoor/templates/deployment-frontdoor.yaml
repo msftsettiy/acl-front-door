@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "acl-frontdoor.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "acl-frontdoor.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: frontdoor
+    helm.sh/chart: {{ include "acl-frontdoor.chart" . }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "acl-frontdoor.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: frontdoor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "acl-frontdoor.name" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: frontdoor
+      annotations:
+        {{- if .Values.frontdoor.podAnnotations }}
+        {{- toYaml .Values.frontdoor.podAnnotations | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ default (include "acl-frontdoor.fullname" .) .Values.serviceAccount.name }}
+      {{- if .Values.frontdoor.runtimeClassName }}
+      runtimeClassName: {{ .Values.frontdoor.runtimeClassName }}
+      {{- end }}
+      containers:
+        - name: frontdoor
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 5000
+              protocol: TCP
+          env:
+            - name: REDIS_HOST
+              value: {{ if .Values.redis.enabled }}{{ printf "%s-redis" (include "acl-frontdoor.fullname" .) }}{{ else }}{{ required "frontdoor.redisHost is required when redis.enabled=false" .Values.frontdoor.redisHost }}{{ end }}
+            - name: REDIS_PORT
+              value: "{{ .Values.frontdoor.redisPort }}"
+            - name: RATE_LIMIT_WINDOW_SECONDS
+              value: "{{ .Values.frontdoor.rateLimitWindowSeconds }}"
+            - name: RATE_LIMIT_MAX_REQUESTS
+              value: "{{ .Values.frontdoor.rateLimitMaxRequests }}"
+            - name: LEDGER_DNS_SUFFIX
+              value: "{{ .Values.frontdoor.ledgerDnsSuffix }}"
+            - name: IDENTITY_URL
+              value: "{{ .Values.frontdoor.identityUrl }}"
+            - name: CERT_BASE_PATH
+              value: "/app/certs"
+            {{- range .Values.frontdoor.extraEnv }}
+            - name: {{ .name }}
+              value: {{ .value | quote }}
+            {{- end }}
+          volumeMounts:
+            - name: certs
+              mountPath: /app/certs
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /health_check
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health_check
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.frontdoor.resources | nindent 12 }}
+      volumes:
+        - name: certs
+          secret:
+            secretName: {{ .Values.certs.secretName }}
+      {{- with .Values.frontdoor.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.frontdoor.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.frontdoor.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

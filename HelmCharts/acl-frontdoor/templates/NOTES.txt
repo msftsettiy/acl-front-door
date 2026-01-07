@@ -1,0 +1,11 @@
+1. Frontdoor endpoint:
+   {{- if (eq .Values.frontdoor.service.type "ClusterIP") }}
+   ClusterIP: {{ include "acl-frontdoor.fullname" . }}:{{ .Values.frontdoor.service.port }}
+   {{- else if (eq .Values.frontdoor.service.type "LoadBalancer") }}
+   LoadBalancer: wait for external IP, service {{ include "acl-frontdoor.fullname" . }}
+   {{- else }}
+   Service {{ include "acl-frontdoor.fullname" . }} on port {{ .Values.frontdoor.service.port }}
+   {{- end }}
+
+2. Redis endpoint (if enabled):
+   Service {{ include "acl-frontdoor.fullname" . }}-redis on port {{ .Values.redis.port }}
