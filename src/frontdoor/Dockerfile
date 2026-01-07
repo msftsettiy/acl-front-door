@@ -13,9 +13,9 @@ COPY frontdoor.py .
 
 RUN mkdir -p /app/certs
 
-# Copy the certs used to authenticate with confidential ledger
-COPY admin_cert.pem /app/certs/
-COPY admin_privk.pem /app/certs/
+# Copy the certs used to authenticate with confidential ledger (override at deploy time via volume/secret)
+COPY app/certs/admin_cert.pem /app/certs/
+COPY app/certs/admin_privk.pem /app/certs/
 
 # Expose the port your app runs on
 EXPOSE 5000

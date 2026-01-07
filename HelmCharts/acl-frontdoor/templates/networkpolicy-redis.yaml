@@ -1,0 +1,30 @@
+{{- if and .Values.redis.enabled .Values.redis.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "acl-frontdoor.fullname" . }}-redis-allow-frontdoor
+  labels:
+    app.kubernetes.io/name: {{ include "acl-frontdoor.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: redis
+    helm.sh/chart: {{ include "acl-frontdoor.chart" . }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "acl-frontdoor.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "acl-frontdoor.name" . }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: frontdoor
+      ports:
+        - protocol: TCP
+          port: {{ .Values.redis.port }}
+{{- end }}
